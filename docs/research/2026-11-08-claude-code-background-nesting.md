@@ -144,3 +144,26 @@ documented host signal, is answered in its own record:
 It found no documented signal, so `claude` stays flattened until one exists or the maintainer
 decides otherwise. The descriptor carries that as `dispatch.backgroundSurvivesHeadless: false`, which
 makes `dispatch-should-flatten` return `true` whatever the nesting rows allow.
+
+## 7. Re-measure (2026-12-14, Claude Code 2.1.347 under `-p`, 2.1.346 interactive)
+
+One run of the section 5.1 probe (layer 1 backgrounded, one foreground nested agent that sleeps 20 s,
+`--output-format stream-json`), plus the session markers read with `echo` from a Bash-tool child.
+
+| Run | layer-1 start → nested done → layer-1 end → process exit (s from main start) | exit |
+|---|---|---|
+| bg (2.1.347) | 18 → 44 → 55 → 67 | 0 |
+
+- No change since section 5.1: the main turn still ends first, and a task notification starts the
+  second turn that prints the nested result. `subagent_stats`: `requested.background: 1`,
+  `foreground: 1`, `max_depth: 2`, `killed.system: 0`.
+- The headless docs still describe the 10-minute idle ceiling (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`).
+  The changelog adds one entry on it: with `CLAUDE_CODE_FORK_SUBAGENT=0`, a background subagent and
+  the subagents it waits for now share one 10-minute wait.
+- Still no documented survivability signal. The undocumented markers are unchanged: interactive
+  `CLAUDE_CODE_ENTRYPOINT=cli` / `CLAUDE_CODE_SESSION_ATTENDED=1`; `-p` `sdk-cli` / `0`, also when
+  launched with `cli` / `1` inherited.
+
+So section 6 still holds, and `backgroundSurvivesHeadless: false` keeps the `claude` verdict at
+`true`. Whether an interactive layer-1 agent outlives a background child is still not measured
+(section 2); section 5.2 measured it under `-p` only.
